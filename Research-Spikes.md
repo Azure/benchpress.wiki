@@ -1,7 +1,6 @@
-# Overview
 This page is to document research spikes geared towards upskilling and learning.
 
-## Publishing to PSGallery
+# Publishing to PSGallery
 Minimum Requirements to publish:
 * Pass PSScriptAnalyzer
 * Have a PowerShell Gallery account, and the API Key associated with it
@@ -41,12 +40,12 @@ Guided Walkthrough of Minimum Requirements to Publish (Local Development):
 * Much of this walkthrough has been pulled from this blog: [How to Publish Your First PowerShell Gallery Package | Jeff Brown Tech](https://jeffbrown.tech/how-to-publish-your-first-powershell-gallery-package/)
 * Source code can be found here: [JeffBrownTech/twilio-powershell-module: PowerShell module developed around Twilio API (github.com)](https://github.com/JeffBrownTech/twilio-powershell-module)
 * Things to note: It seems that the psm1, psd1, and parent directory all must have the same name in order for Publish-Module to succeed
-## Unit Testing in PowerShell/Pester
-### Overview
+# Unit Testing in PowerShell/Pester
+## Overview
 * Pester follows a file naming convention *.Tests.ps1, and uses a simple set of functions: Describe, Context, It, Should and Mock to create a mini-DSL for writing your tests.
 * Pester tests can execute any command or script that is accessible to a Pester test file. This includes functions, Cmdlets, Modules and scripts. Pester can be run locally, where it integrates well with Visual Studio Code, and it can of course be integrated into a build script in a CI pipeline.
 * https://pester.dev/docs/quick-start
-### Importing
+## Importing
 * Usually, you will have a file under test (.ps1) and then the test file (.Tests.ps1)
     * To get the functions in the file under test into scope of the test file, we will dot-source (import) the file inside of BeforeAll i.e. 
       ```
@@ -60,7 +59,7 @@ Guided Walkthrough of Minimum Requirements to Publish (Local Development):
         Import-Module MyModule
       }
       ```
-### Mocking
+## Mocking
 * Pester provides a set of Mocking functions making it easy to fake dependencies and also to verify behavior
   * Mock the behavior of ANY powershell command.
   * Verify that specific commands were (or were not) called.
@@ -95,7 +94,7 @@ Guided Walkthrough of Minimum Requirements to Publish (Local Development):
 * https://pester.dev/docs/usage/mocking#description
 * https://pester.dev/docs/usage/modules
 
-## GitVersion
+# GitVersion
 * GitVersion can be used in a Continuous Server pipeline to generate a version number that both labels the build itself and makes the different version variables available to the rest of the build pipeline.
 * Configuring GitVersion is tightly tied with the repositories branching strategy. GitVersion can be configured to work with almost any branching strategy. GitVersion docs cover GitHubFlow and GitFlow branching strategies, so it is recommended to go with one of the two. https://gitversion.net/docs/learn/branching-strategies/overview
   * GitVersion has a good compare and contrast of the two strategies, but for our project it is probably best we go with GitHubFlow https://gitversion.net/docs/learn/branching-strategies/githubflow/examples
