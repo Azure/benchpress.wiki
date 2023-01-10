@@ -1,0 +1,125 @@
+# Overview
+This page is to document research spikes geared towards upskilling and learning.
+
+## Publishing to PSGallery
+Minimum Requirements to publish:
+* Pass PSScriptAnalyzer
+* Have a PowerShell Gallery account, and the API Key associated with it
+* Ensure Required Metadata is in your item
+* Use the pre-validation tools to ensure your item is ready to publish
+* Publish the item to the PowerShell Gallery using the Publish-Module and Publish-Script commands
+* Respond to questions or concerns about your item
+
+Recommendations:
+* We recommend updating the key regularly, which can be done using Reset Key on your My Account page.
+* The recommendations for items from Microsoft products are:
+  * Have multiple owners, with at least one being the name of the team that produces the item
+  * Have the Author be a well-known team name (such as Azure SDK Team), or Microsoft Corporation
+* To avoid errors, it is strongly recommended that you try the commands using -WhatIf -Verbose, before publishing
+
+On deleting/unlisting:
+* The PowerShell Gallery does not support permanent deletion of packages, because that would break anyone who is depending on it remaining available.
+* Instead, the PowerShell Gallery supports a way to 'unlist' a package, which can be done in the package management page on the web site. When a package is unlisted, it no longer shows up in search and in any package listing, both on the PowerShell Gallery and using PowerShellGet commands. However, it remains downloadable by specifying its exact version, which is what allows the automated scripts to continue working.
+	
+Guided Walkthrough of Minimum Requirements to Publish (Local Development):
+* Create a PSGallery account and generate an API key ([Creating and publishing an item - PowerShell | Microsoft Learn](https://learn.microsoft.com/en-us/powershell/scripting/gallery/how-to/publishing-packages/publishing-a-package?view=powershell-7.3#powershell-gallery-account-and-api-key))
+* Generate a Module Manifest and fill in required information in the module manifest
+  * New-ModuleManifest -Path <name of manifest file to create> -PassThru will create a new module manifest file for you with the template of the parameters you will need
+  * After running that command, open your module manifest and edit the file to minimum required info
+    * RootModule: name of PowerShell module you are publishing
+    * ModuleVersion: SemVer versioning of module
+    * Author
+    * Description
+    * Good to have: Tags, and ProjectURI
+    * Expose functions to user through FunctionsToExport option
+* Run checks on files [Creating and publishing an item - PowerShell | Microsoft Learn](https://learn.microsoft.com/en-us/powershell/scripting/gallery/how-to/publishing-packages/publishing-a-package?view=powershell-7.3#pre-validate-your-item)
+  * Invoke-ScriptAnalyzer <path to powershell file>
+  * Test-ModuleManifest <path to manifest file>
+* Run a test publish to PSGallery using "WhatIf" flag
+  * Publish-Module -Path ".\MyModule" -NugetAPIKey <PSGallery API Key> -WhatIf -Verbose
+    * Check for any errors in output. If there are no errors, continue with actual publishing to PSGallery by removing the WhatIf flag
+* Much of this walkthrough has been pulled from this blog: [How to Publish Your First PowerShell Gallery Package | Jeff Brown Tech](https://jeffbrown.tech/how-to-publish-your-first-powershell-gallery-package/)
+* Source code can be found here: [JeffBrownTech/twilio-powershell-module: PowerShell module developed around Twilio API (github.com)](https://github.com/JeffBrownTech/twilio-powershell-module)
+* Things to note: It seems that the psm1, psd1, and parent directory all must have the same name in order for Publish-Module to succeed
+## Unit Testing in PowerShell/Pester
+### Overview
+* Pester follows a file naming convention *.Tests.ps1, and uses a simple set of functions: Describe, Context, It, Should and Mock to create a mini-DSL for writing your tests.
+* Pester tests can execute any command or script that is accessible to a Pester test file. This includes functions, Cmdlets, Modules and scripts. Pester can be run locally, where it integrates well with Visual Studio Code, and it can of course be integrated into a build script in a CI pipeline.
+* https://pester.dev/docs/quick-start
+### Importing
+* Usually, you will have a file under test (.ps1) and then the test file (.Tests.ps1)
+    * To get the functions in the file under test into scope of the test file, we will dot-source (import) the file inside of BeforeAll i.e. 
+      ```
+      BeforeAll {
+        . $PSScriptRoot/Get-Planet.ps1
+      }
+      ```
+      For modules:
+      ```
+      BeforeAll {
+        Import-Module MyModule
+      }
+      ```
+### Mocking
+* Pester provides a set of Mocking functions making it easy to fake dependencies and also to verify behavior
+  * Mock the behavior of ANY powershell command.
+  * Verify that specific commands were (or were not) called.
+  * Verify the number of times a command was called with a set of specified parameters.
+* When unit testing within modules, mocking is a bit different
+  * All calls to Mock and Should -Invoke have had the -ModuleName MyModule parameter added. This tells Pester to inject the mock into the module's scope, which causes any calls to those commands from inside the module to execute the mock instead.
+  * If you want to write a unit test for private, non-exported members of a module, you would not use the above technique when it comes to mocking.
+    * With Pester's InModuleScope command, you can cause entire sections of your test script to execute inside the targeted script module. This gives you access to non-exported members of the module
+    * For example:
+      ``` 
+      BeforeAll {
+        Import-Module MyModule
+      }
+			
+      Describe "Unit testing the module's internal Build function:" {
+		
+        It 'Outputs the correct message' {
+          InModuleScope MyModule {
+            $testVersion = 5.0
+            Mock Write-Host { }
+	
+            Build $testVersion
+			
+            Should -Invoke Write-Host -ParameterFilter {
+              $Object -eq "a build was run for version: $testVersion"
+            }
+          }
+        }
+      }
+      ```
+    * The Mock and Should -Invoke calls no longer need -ModuleName MyModule parameter
+* https://pester.dev/docs/usage/mocking#description
+* https://pester.dev/docs/usage/modules
+
+## GitVersion
+* GitVersion can be used in a Continuous Server pipeline to generate a version number that both labels the build itself and makes the different version variables available to the rest of the build pipeline.
+* Configuring GitVersion is tightly tied with the repositories branching strategy. GitVersion can be configured to work with almost any branching strategy. GitVersion docs cover GitHubFlow and GitFlow branching strategies, so it is recommended to go with one of the two. https://gitversion.net/docs/learn/branching-strategies/overview
+  * GitVersion has a good compare and contrast of the two strategies, but for our project it is probably best we go with GitHubFlow https://gitversion.net/docs/learn/branching-strategies/githubflow/examples
+    * GitHub uses and the branching strategy most open source projects use
+    * Mainline development on main.
+    * Work on feature branches, merge into main via a pull request.
+    * Does not have a way to manage/maintain old releases.
+    * Only allows working on a single release at a time.
+* When using GitHubFlow branching strategy, GitVersion uses their default versioning mode which is called "Continuous Delivery". Their definition is as follows:
+  * Your code is automatically built and tested
+  * If any of the automated tests fail, the team's #1 priority is to fix the build
+  * If the build is green, the application can be deployed at any time
+    * Ideally the business should make that decision
+    * The same artifacts which were built and tested should be deployed
+    * That means no rebuilding everything when you are deploying
+* How Continuous Delivery affects GitVersion:
+  * There will be multiple candidates to deploy to production and it is a human choice to deploy. This means that GitVersion will build the same semantic version until that version is deployed. For instance:
+    * 1.1.0+5
+    * 1.1.0+6
+    * 1.1.0+7 <-- This is the artifact we release, tag the commit which created this version
+    * 1.1.1+0
+  * Tags are required in this mode to communicate when the release is done as it's an external manual process.
+* This means there will still be a small manual process when it comes to using GitVersion, and that is tagging commits when you are ready to do a release
+* There are also other ways to increment manually: https://gitversion.net/docs/reference/version-increments
+* Takeaway is that GitVersion will help you automate some parts of applying SemVer like autoincrementing metadata and taking things like tags/branch names/commit messages to generate versions. The strength here is that GitVersion has a GitHub Action plugin to use this during your GitHub Actions. It can calculate the version of your build and map the version output to other jobs in your GitHub action to use. https://github.com/GitTools/actions/blob/main/docs/examples/github/gitversion/execute/usage-examples.md
+* In our case, this will be helpful to overwrite the Powershell manifest with the correct version number of our Powershell modules.
+
