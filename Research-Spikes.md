@@ -144,6 +144,27 @@ Guided Walkthrough of Minimum Requirements to Publish (Local Development):
 6. [PS Private Gallery Project](https://github.com/PowerShell/PSPrivateGallery) (deprecated a few years ago; would not recommend)
 	* Pros - Instance of PS Gallery you can control
         * Cons - Deprecated a few years ago
+
 ## Setting up a Local NuGet Server
 * If you want to set up and run a local NuGet.Server, follow the instructions [here](https://learn.microsoft.com/en-us/nuget/hosting-packages/nuget-server). Below is an overview of the steps taken and notes on some snags you might hit along the way.
-1. 
+1. Create an empty ASP.NET Web application in Visual Studio and add the NuGet.Server package to it. I used Visual Studio to do this.
+    > "Installing NuGet.Server converts the empty Web application into a package source. It installs a variety of other packages, creates a 'Packages' folder in the application, and modifies web.config to include additional settings (see the comments in that file for details)."
+    * A `Web.config` file is created that allows editing of the behavior of the feed. This is not all of the options, but they have comments describing each:
+      * requireApiKey
+      * packagesPath
+      * allowOverrideExistingPackageOnPush
+      * enableDelisting
+    > Adding the nuget.server can create dupes in 'web.config' which will fail the project when it's run. I had two `<compilation debug="true" targetFramework="4.6" />`
+
+2. Once the server is created, you must register it.
+      * Using `Register-PSRepository -Name LocalPSRepo -SourceLocation https://localhost:44395/nuget -PublishLocation https://localhost:44395/nuget -InstallationPolicy Trusted`
+      * You can use `Get-Repository` to confirm it registered.
+      * For the `nugetApiKey`, I had to use `Read-Host` to pass it into PowerShell securely: `$nuGetApiKey = Read-Host "Enter a Password" -AsSecureString`
+        * Alternatively, you can disable the `requireApiKey` in `web.config` to not need it when publishing to the repo, making testing faster.
+
+3. Once you register your local repository, you can start testing publishing your module.
+      * To create a module and have it be visible by `Publish-Module`, you need to have a manifest file.
+        * Using `New-ModuleManifest -Path ~benchpress\TestManifest.psd1 -PassThru`. You can then fill out the details required based on [these](https://learn.microsoft.com/en-us/powershell/scripting/gallery/how-to/publishing-packages/publishing-a-package?view=powershell-7.3#required-metadata-for-items-published-to-the-powershell-gallery) recommendations.
+
+4. Use `Publish-Module -Path '~\benchpress' -Repository LocalPSRepo -NuGetApiKey $nuGetApiKey` to publish your module.
+      * To see if it uploaded, run `Find-Module -Name benchpress -Repository LocalPSRepo`
