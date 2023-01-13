@@ -122,3 +122,25 @@ Guided Walkthrough of Minimum Requirements to Publish (Local Development):
 * Takeaway is that GitVersion will help you automate some parts of applying SemVer like autoincrementing metadata and taking things like tags/branch names/commit messages to generate versions. The strength here is that GitVersion has a GitHub Action plugin to use this during your GitHub Actions. It can calculate the version of your build and map the version output to other jobs in your GitHub action to use. https://github.com/GitTools/actions/blob/main/docs/examples/github/gitversion/execute/usage-examples.md
 * In our case, this will be helpful to overwrite the Powershell manifest with the correct version number of our Powershell modules.
 
+# Options for a local repository
+* For this project, we want a personal repository for testing publication of our module. To create a local repo, we first [register](https://learn.microsoft.com/en-us/powershell/scripting/gallery/how-to/working-with-local-psrepositories?view=powershell-7.3#registering-a-local-repository) a source. This source is usually a url or a file share where we can upload modules to. Then, we test [publishing](https://learn.microsoft.com/en-us/powershell/scripting/gallery/how-to/working-with-local-psrepositories?view=powershell-7.3#publishing-to-a-local-repository) our BenchPress code with that registered gallery.
+  * Use `Register-PSRepository` with a created repository; which is passed in to the `-Repository` parameter for `Publish-Module`
+* Here are the options we spiked on:
+1. [Internal NuGet.Server](https://learn.microsoft.com/en-us/nuget/hosting-packages/nuget-server) - **My recommendation - We will convert to .NET Core, and containerize to use during pipeline process; destroy once we're done with it**
+	* Pros - Validates requirements (API key + dependencies) 
+	* Cons - More work to setup
+2. [Local file share feed](https://learn.microsoft.com/en-us/nuget/hosting-packages/local-feeds)
+	* Pros - Easy to set up; doesn’t check required key so can use the same API key as prod
+	* Cons - No validation or security
+3. Azure Artifacts Feed
+	* Pros - Easy to set up;
+	* Cons - Uses Azure Devops
+4. Github Packages registry
+	* Pros - integrates with GitHub and GitHub actions
+	* Cons - haven't explored if it can support PowerShell specific publishing
+5. [NuGet Gallery](https://github.com/NuGet/NuGetGallery#build-and-run-the-gallery-in-arbitrary-number-easy-steps) (What powers nuget.org)
+	* Pros - Uses Github; has features to support searching and exploring packages; fully featured
+	* Cons - Too complicated for our use case; to run in Azure you need a SQL database, Local File System/Azure Storage Account, and a web frontend
+6. [PS Private Gallery Project](https://github.com/PowerShell/PSPrivateGallery) (deprecated a few years ago; would not recommend)
+	* Pros - Instance of PS Gallery you can control
+        * Cons - Deprecated a few years ago;
