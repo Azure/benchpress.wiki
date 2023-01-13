@@ -127,13 +127,13 @@ Guided Walkthrough of Minimum Requirements to Publish (Local Development):
   * Use `Register-PSRepository` with a created repository; which is passed in to the `-Repository` parameter for `Publish-Module`
 * Here are the options we spiked on:
 1. [Internal NuGet.Server](https://learn.microsoft.com/en-us/nuget/hosting-packages/nuget-server) - **My recommendation - We will convert to .NET Core, and containerize to use during pipeline process; destroy once we're done with it**
-	* Pros - Validates requirements (API key + dependencies) 
+	* Pros - Validates requirements (API key + dependencies). Can run containerized.
 	* Cons - More work to setup
 2. [Local file share feed](https://learn.microsoft.com/en-us/nuget/hosting-packages/local-feeds)
 	* Pros - Easy to set up; doesn’t check required key so can use the same API key as prod
 	* Cons - No validation or security
 3. Azure Artifacts Feed
-	* Pros - Easy to set up;
+	* Pros - Easy to set up
 	* Cons - Uses Azure Devops
 4. Github Packages registry
 	* Pros - integrates with GitHub and GitHub actions
@@ -143,4 +143,7 @@ Guided Walkthrough of Minimum Requirements to Publish (Local Development):
 	* Cons - Too complicated for our use case; to run in Azure you need a SQL database, Local File System/Azure Storage Account, and a web frontend
 6. [PS Private Gallery Project](https://github.com/PowerShell/PSPrivateGallery) (deprecated a few years ago; would not recommend)
 	* Pros - Instance of PS Gallery you can control
-        * Cons - Deprecated a few years ago;
+        * Cons - Deprecated a few years ago
+## Setting up a Local NuGet Server
+* If you want to set up and run a local NuGet.Server, follow the instructions [here](https://learn.microsoft.com/en-us/nuget/hosting-packages/nuget-server). Below is an overview of the steps taken and notes on some snags you might hit along the way.
+1. 
