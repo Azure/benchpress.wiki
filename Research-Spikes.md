@@ -234,5 +234,15 @@ Describe 'Verify Resource Group Exists Using Custom Assertion' {
   }
 }
 ```
-
-
+- `Should `invokes these parameters:
+   - `ActualValue`: The value passed to Should to assert. Ex: `$result| Should -BeAvailable`
+   - `Negate`: Internal switch/bool parameter used to declare if the user called Should -Not
+   - `CallerSessionState`: Used by some internal assertions to invoke code in the user's state. This can usually be ignored.
+- Remaining bound parameters, typically matching the parameters you accept in your assertion, like `ExpectedValue`, `Because`, `MyCustomParameter `etc.
+   - `ExpectedValue `can be used to compare actual value to
+   - `Because` lets users/developers customize error messages
+- `Should `returns object with following properties:
+   - `Succeeded`: Bool result of assert
+   - `FailureMessage`: Message to the user explaining why the assert failed, typically in the format `Expected <expected value>, but got <actual value>`. If the function supports the commonly used `-Because` parameter, this property should include that message.
+- **Huge Con**: There is a limit to how many custom operators you can register in a single session.
+PowerShell only allows 32 parameter sets due to a uint-bitmask used to tag which sets a parameter is included in. When the 33rd (or more) operators are added using Add-ShouldOperator it overflows and won't work. The new operator name will use a built-in behavior. Pester currently includes 26 operators, leaving only 6 functional slots for custom assertions per session. ([Link](https://github.com/pester/Pester/pull/2231))
