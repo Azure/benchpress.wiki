@@ -168,3 +168,71 @@ Guided Walkthrough of Minimum Requirements to Publish (Local Development):
 
 4. Use `Publish-Module -Path '~\benchpress' -Repository LocalPSRepo -NuGetApiKey $nuGetApiKey` to publish your module.
       * To see if it uploaded, run `Find-Module -Name benchpress -Repository LocalPSRepo`
+
+# Custom Assertions
+- [Should](https://pester.dev/docs/commands/Add-ShouldOperator) will automatically pass on values from pipeline to your function as `$ActualValue`
+   - `Add-ShouldOperator` allows you to create custom Should assertions;
+Code Snippet for Creating a simple `BeAvailable` custom assertion:
+```Powershell
+#Requires -Module Pester
+using module ./public/classes/ConfirmResult.psm1
+
+function BeAvailable ($ActualValue, [switch] $Negate, [string] $Because) {
+    <#
+    .SYNOPSIS
+        Checks provided ConfirmResult Object to see if it is available
+    .EXAMPLE
+        "$result | Should -BeAvailable
+
+        Checks if result is successful. This should pass.
+    .EXAMPLE
+        $result | Should -Not -BeAvailable
+
+        Checks if result is not successful. This should pass.
+    #>
+    # If successful, this should be a True boolean
+    
+    Write-Host "yeet"
+    [bool] $succeeded = $ActualValue.Success
+    if ($Negate) { $succeeded = -not $succeeded }
+
+    if (-not $succeeded) {
+        if ($Negate) {
+            $failureMessage = "Resource not available. This was supposed to fail."
+        }
+        else {
+            $failureMessage = "Resource not available. This failed $Because."
+        }
+    }
+
+    return [pscustomobject]@{
+        Succeeded      = $succeeded
+        FailureMessage = $failureMessage
+    }
+}
+
+Add-ShouldOperator -Name BeAvailable `
+    -InternalName 'BeAvailable' `
+    -Test ${function:BeAvailable} `
+    -Alias 'BA'
+    #-SupportsArrayInput
+```
+
+Code to use `BeAvailable`. This is after adding the `ResourceAvailable.psm1` file and module to `BenchPress.Azure.psd1`:
+
+```Powershell
+Describe 'Verify Resource Group Exists Using Custom Assertion' {
+  it 'Should contain a resource group named testrg' {
+    #arrange
+    $rgName = "testrg"
+
+    #act
+    $result = Confirm-AzBPResourceGroup -ResourceGroupName $rgName
+
+    #assert
+    $result | Should -BeAvailable
+  }
+}
+```
+
+
