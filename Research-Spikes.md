@@ -268,4 +268,19 @@ PowerShell only allows 32 parameter sets due to a uint-bitmask used to tag which
     - Important:
       - Statement-terminating errors truly only terminate the statement at hand. By default, the enclosing script continues to run.
       - The statement that is terminated is only the immediately enclosing statement; therefore, for instance, a statement-terminating error that occurs in the (`-Process`) script block of a `ForEach-Object` call does NOT terminate the pipeline as a whole.
-    - Situations in which statement-terminating errors occur:PowerShell's fundamental inability to even invoke a command generates a statement-terminating runtime error, namely:
+    - Situations in which statement-terminating errors occur:
+      - PowerShell's fundamental inability to even invoke a command generates a statement-terminating runtime error, namely:
+        - A non-existent command
+          ```
+          nosuch -l  # no such command exists
+          ```
+        - A cmdlet or function call with invalid syntax, such as incorrect parameter names or missing or mistyped parameter values:
+          ```
+          Get-Item -Foo # -Foo is an invalid parameter name
+          Select-Object -First notanumber # -First expects an [int]
+          ```
+        - Attempting to call another script that fails to parse (that is syntactically invalid)
+      - While rare, cmdlet invocations that succeed syntactically can themselves generate statement-terminating errors, such as based on the contents of parameter values (not caught by parameter validation) or the state of the environment.
+      - terminates the current statement, but the script continues processing
+      - is output to PowerShell's error stream.
+      - is logged in the automatic `$Error` collection.
