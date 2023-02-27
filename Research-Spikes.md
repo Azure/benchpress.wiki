@@ -246,3 +246,26 @@ Describe 'Verify Resource Group Exists Using Custom Assertion' {
    - `FailureMessage`: Message to the user explaining why the assert failed, typically in the format `Expected <expected value>, but got <actual value>`. If the function supports the commonly used `-Because` parameter, this property should include that message.
 - **Huge Con**: There is a limit to how many custom operators you can register in a single session.
 PowerShell only allows 32 parameter sets due to a uint-bitmask used to tag which sets a parameter is included in. When the 33rd (or more) operators are added using Add-ShouldOperator it overflows and won't work. The new operator name will use a built-in behavior. Pester currently includes 26 operators, leaving only 6 functional slots for custom assertions per session. ([Link](https://github.com/pester/Pester/pull/2231))
+
+# PowerShell Error Handling
+- True PowerShell errors:
+  - Non-terminating errors:
+    - Issued by cmdlets or functions to signal failure with respect to specific inputs while continuing to process further (pipeline) input by default.
+    - This allows potentially long-running commands to run to completion, despite partial failure. The errors reported can then be inspected via the error records collected in automatic variable `$Error`, allowing reprocessing of only the failed objects later.
+    - Note, however, that is possible for all input objects to cause nonterminating errors, amounting to complete failure overall.
+    - does not terminate the current statement (pipeline): processing continues with further input objects, if present.
+    - is output to PowerShell's error stream, which in the console prints in red with detailed context information
+    - is logged in the automatic `$Error` collection
+  - Script-terminating (fatal) errors:
+    - By default, they abort the entire enclosing script as well as any calling scripts. On the command line, a single statement or a list of statements submitted together can be thought of as an implicit script.
+      - Only a try / catch or Trap statement can prevent that.
+    - The only way to directly trigger such an error is with the `Throw` keyword.
+    - terminates the entire script
+    - is output to PowerShell's error stream
+    - is logged in the automatic `$Error` collection (which only matters if the session isn't terminated as a whole)
+  - Statement-terminating errors:
+    - are the (statement-level) counterparts to non-terminating errors: they terminate the enclosing statement (pipeline or expression) and are issued to signal that a statement encountered a problem that doesn't allow it to meaningfully start or continue processing.
+    - Important:
+      - Statement-terminating errors truly only terminate the statement at hand. By default, the enclosing script continues to run.
+      - The statement that is terminated is only the immediately enclosing statement; therefore, for instance, a statement-terminating error that occurs in the (`-Process`) script block of a `ForEach-Object` call does NOT terminate the pipeline as a whole.
+    - Situations in which statement-terminating errors occur:PowerShell's fundamental inability to even invoke a command generates a statement-terminating runtime error, namely:
